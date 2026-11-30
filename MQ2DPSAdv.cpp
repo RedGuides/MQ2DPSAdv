@@ -1051,30 +1051,12 @@ bool SplitStringDOT(const char* Line, char(&EntName)[_EntSize], char(&MobName)[_
 		strcpy_s(EntName, pLocalPlayer->DisplayedName);
 	}
 	else {
-		int EntEnd = 0;
-		if (!strstr(Line, "Rk. I")) {
-			EntEnd = find_substr(Line, ".") - 6;
-		}
-		else {
-			EntEnd = (int)(strrchr(Line, '.') - Line) - 6;
-		}
-
-		if (MobEnd <= 0 || EntEnd <= 0)
+		const char* from = strstr(Line, " damage from ");
+		const char* by = from ? strstr(from + 13, " by ") : nullptr;
+		const char* end = by ? strrchr(by + 4, '.') : nullptr;
+		if (!by || !end || end <= by + 4)
 			return false;
-
-		// "<Mob> has taken <N> damage from <Spell> by <Caster>." -> caster is between " by " and the '.'.
-		int SpellNameStart = find_substr(Line, " damage from ");
-		int SpellNameEnd = find_substr(Line, " by ");
-		if (SpellNameStart < 0 || SpellNameEnd < 0)
-			return false;
-		char temp[MAX_STRING] = "";
-		if (!CopyName(temp, Line + SpellNameStart + 13, SpellNameEnd - SpellNameStart - 13))
-			return false;
-		const int SpellPos = find_substr(Line, temp);
-		if (SpellPos < 0)
-			return false;
-		const int EntStart = SpellPos + (int)strlen(temp) + 4;
-		if (!CopyName(EntName, Line + EntStart, EntEnd + 6 - EntStart))
+		if (!CopyName(EntName, by + 4, static_cast<int>(end - (by + 4))))
 			return false;
 	}
 	if (!CopyName(MobName, Line, MobEnd))
@@ -1619,6 +1601,7 @@ PLUGIN_API void InitializePlugin()
 PLUGIN_API void ShutdownPlugin()
 {
 	DestroyDPSWindow();
+	RemoveXMLFile("MQUI_DPSAdvWnd.xml");
 	for (DPSMob* Mob : MobList)
 		delete Mob;
 	MobList.clear();
